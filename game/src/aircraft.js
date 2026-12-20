@@ -4,13 +4,19 @@
 // projector so she banks, pitches and yaws with the flight model.
 import { shadeHex } from './color.js';
 
-const WHITE = '#f7f3ea';
-const CREAM = '#efe6d4';
-const RED = '#c62f2f';
-const RED_DARK = '#9c2222';
-const GLASS = '#1d3a4a';
-const GREY = '#8d9299';
-const DARK = '#3a3f45';
+// Chase-view presence pass: brighter whites, deeper reds and darker
+// glass/struts so the airframe reads against jungle, river and dusk sky.
+const WHITE = '#fffdf4';
+const CREAM = '#f4ead2';
+const RED = '#dc2222';
+const RED_DARK = '#8f1414';
+const GLASS = '#102a3a';
+const GREY = '#646b73';
+const DARK = '#272c33';
+
+// The whole airframe draws 12% larger in chase view; camera, HUD and
+// composition stay exactly where they were.
+const AIRFRAME_SCALE = 1.12;
 
 /** Rotation basis for the airframe: right, up and forward in world axes. */
 export function planeBasis(plane) {
@@ -61,7 +67,9 @@ function faceLight(pts, sunDir) {
   const len = Math.hypot(nx, ny, nz) || 1;
   nx /= len; ny /= len; nz /= len;
   const dot = Math.abs(nx * sunDir.x + ny * sunDir.y + nz * sunDir.z);
-  return 0.55 + 0.6 * dot;
+  // Higher floor: shaded faces stay readable instead of going muddy
+  // grey against the dark canopy, lit faces still pop.
+  return 0.66 + 0.54 * dot;
 }
 
 /**
@@ -70,7 +78,13 @@ function faceLight(pts, sunDir) {
  */
 export function drawFloatplane(ctx, project, plane, time, sunDir, ambient = 1) {
   const basis = planeBasis(plane);
-  const P = (x, y, z) => planePoint(plane, basis, x, y, z);
+  const P = (x, y, z) => planePoint(
+    plane, basis,
+    x * AIRFRAME_SCALE, y * AIRFRAME_SCALE, z * AIRFRAME_SCALE,
+  );
+  // The aircraft catches more light than the scenery around it, so it
+  // never sinks into the background at dusk or inside the rain.
+  const litAmbient = Math.min(1.16, ambient * 1.18 + 0.07);
   const polys = [];
   const quad = (pts, color, alpha = 1) => polys.push({ pts, color, alpha });
   const box = (cx, cy, cz, sx, sy, sz, colors) => {
@@ -140,13 +154,13 @@ export function drawFloatplane(ctx, project, plane, time, sunDir, ambient = 1) {
   const wingZ = 0.85;
   box(-5.55, wingY, wingZ, 2.3, 0.17, 2.15, { top: RED, bottom: RED_DARK, side: RED_DARK });
   box(5.55, wingY, wingZ, 2.3, 0.17, 2.15, { top: RED, bottom: RED_DARK, side: RED_DARK });
-  box(0, wingY, wingZ, 8.8, 0.19, 2.2, { top: WHITE, bottom: '#d8d2c4', side: CREAM });
+  box(0, wingY, wingZ, 8.8, 0.19, 2.2, { top: WHITE, bottom: '#e9dfc9', side: CREAM });
   const crossY = wingY + 0.115;
   quad([P(-1.9, crossY, wingZ - 0.34), P(1.9, crossY, wingZ - 0.34), P(1.9, crossY, wingZ + 0.34), P(-1.9, crossY, wingZ + 0.34)], RED);
   quad([P(-0.34, crossY, wingZ - 1.02), P(0.34, crossY, wingZ - 1.02), P(0.34, crossY, wingZ + 1.02), P(-0.34, crossY, wingZ + 1.02)], RED);
 
   // Tail feathers: red fin with white cross, white stabiliser.
-  box(0, 0.55, -5.15, 4.7, 0.14, 1.25, { top: WHITE, bottom: '#d8d2c4', side: RED });
+  box(0, 0.55, -5.15, 4.7, 0.14, 1.25, { top: WHITE, bottom: '#e9dfc9', side: RED });
   const fin = [P(0, 0.35, -4.35), P(0, 2.05, -5.0), P(0, 2.1, -5.85), P(0, 0.3, -5.95)];
   quad(fin, RED);
   for (const side of [1, -1]) {
@@ -176,10 +190,12 @@ export function drawFloatplane(ctx, project, plane, time, sunDir, ambient = 1) {
     ctx.moveTo(poly.screen[0].x, poly.screen[0].y);
     for (let i = 1; i < poly.screen.length; i += 1) ctx.lineTo(poly.screen[i].x, poly.screen[i].y);
     ctx.closePath();
-    ctx.fillStyle = shadeHex(poly.color, poly.light * ambient);
+    ctx.fillStyle = shadeHex(poly.color, poly.light * litAmbient);
     ctx.fill();
-    ctx.strokeStyle = 'rgba(20,26,22,0.18)';
-    ctx.lineWidth = 1;
+    // Firm dark outline on every facet: the silhouette and the red
+    // crosses stay crisp against canopy, water and sky alike.
+    ctx.strokeStyle = 'rgba(14,18,16,0.45)';
+    ctx.lineWidth = Math.max(1.3, Math.min(2.4, 0.085 * (poly.screen[0].scale || 1)));
     ctx.stroke();
   }
 
@@ -192,7 +208,7 @@ export function drawFloatplane(ctx, project, plane, time, sunDir, ambient = 1) {
     ctx.moveTo(sa.x, sa.y);
     ctx.lineTo(sb.x, sb.y);
     ctx.strokeStyle = color;
-    ctx.lineWidth = Math.max(1.2, width * (sa.scale || 1));
+    ctx.lineWidth = Math.max(1.4, width * AIRFRAME_SCALE * (sa.scale || 1));
     ctx.lineCap = 'round';
     ctx.stroke();
   };
@@ -208,7 +224,7 @@ export function drawFloatplane(ctx, project, plane, time, sunDir, ambient = 1) {
   // Propeller: translucent disc, three blurred blades, spinner cone.
   const hub = project(P(0, 0.08, 5.05));
   if (hub) {
-    const radius = 1.95 * (hub.scale || 1);
+    const radius = 1.95 * AIRFRAME_SCALE * (hub.scale || 1);
     const disc = ctx.createRadialGradient(hub.x, hub.y, radius * 0.08, hub.x, hub.y, radius);
     disc.addColorStop(0, 'rgba(30,34,38,0.05)');
     disc.addColorStop(0.78, 'rgba(30,34,38,0.16)');
@@ -231,7 +247,7 @@ export function drawFloatplane(ctx, project, plane, time, sunDir, ambient = 1) {
     }
     ctx.beginPath();
     ctx.arc(hub.x, hub.y, Math.max(2.5, radius * 0.13), 0, Math.PI * 2);
-    ctx.fillStyle = shadeHex(RED, ambient);
+    ctx.fillStyle = shadeHex(RED, litAmbient);
     ctx.fill();
   }
 
@@ -245,7 +261,7 @@ export function drawFloatplane(ctx, project, plane, time, sunDir, ambient = 1) {
   for (const light of lights) {
     const s = project(light.at);
     if (!s) continue;
-    const r = Math.max(2, 0.16 * (s.scale || 1));
+    const r = Math.max(2, 0.16 * AIRFRAME_SCALE * (s.scale || 1));
     const glow = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, r * 4);
     glow.addColorStop(0, light.color);
     glow.addColorStop(1, 'rgba(255,255,255,0)');

@@ -1,5 +1,9 @@
 # Amazon Medevac — 9 sorties, 27 river villages, 4 storm cells
 
+[![make.fun · best-flight-game-20261219-1200](https://make.fun/badge/best-flight-game-20261219-1200.svg)](https://make.fun/bounty/best-flight-game-20261219-1200?utm_source=github&utm_medium=readme&utm_campaign=best-flight-game-20261219-1200)
+[![rank](https://make.fun/badge/best-flight-game-20261219-1200/hopeteex-boop/amazon-medevac/rank.svg)](https://make.fun/bounty/best-flight-game-20261219-1200/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-flight-game-20261219-1200)
+[![reward](https://make.fun/badge/best-flight-game-20261219-1200/hopeteex-boop/amazon-medevac/reward.svg)](https://make.fun/bounty/best-flight-game-20261219-1200?utm_source=github&utm_medium=readme&utm_campaign=best-flight-game-20261219-1200)
+
 A medical floatplane down the great river. You are the river doctor's
 pilot: nine sorties from dawn to blue hour, twenty-seven stilt villages
 waiting on the banks of a winding Amazon channel, and four storm cells
